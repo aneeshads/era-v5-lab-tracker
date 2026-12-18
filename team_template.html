@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERA V5 · what each team does</title>
+<style>
+:root{--navy:#14284b;--ink:#1d2b45;--ink2:#56627a;--line:#d5deea;--page:#f6f8fc;
+--blue:#eaf2fd;--blueS:#2c6bc9;--blueD:#173f7a;--green:#e9f6ef;--greenS:#2f8a55;--greenD:#1d5a37;
+--purple:#f1efff;--purpleS:#6b5fd3;--purpleD:#43399a;--amber:#fff5e2;--amberS:#c58512;--amberD:#7d520a;
+--coral:#fdeee8;--coralS:#cf5b33;--coralD:#8a3417;--teal:#e6f6f4;--tealS:#17897c;--tealD:#0e5a52;
+--pink:#fcedf4;--pinkS:#bf4479;--pinkD:#7f2650;--red:#fdeced;--redS:#d0443f;--redD:#8d2421}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--page)}
+a{color:inherit;text-decoration:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav .brand{font-weight:700;color:var(--navy);margin-right:8px}
+nav a{padding:4px 10px;border-radius:999px;font-size:12.5px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+nav a:hover{border-color:var(--blueS)}
+nav a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav .sync{margin-left:auto;font-size:11.5px;color:var(--ink2)}
+.png nav{display:none}
+#view{max-width:1600px;margin:0 auto;padding:18px 22px 30px}
+h1{margin:0;text-align:center;color:var(--navy);font-size:30px;letter-spacing:-.01em;font-weight:800}
+.what{text-align:center;color:var(--ink2);margin:4px 0 10px;font-size:14.5px}
+.handrow{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-bottom:14px;font-size:12.5px}
+.handrow .lab{color:var(--ink2);margin-right:4px;font-weight:600}
+.hchip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px 2px 3px;margin:2px 2px}
+.hchip b{background:var(--navy);color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+.hchip:hover{border-color:var(--blueS)}
+.band{border:1.6px solid var(--S);background:var(--T);border-radius:18px;padding:12px 14px 14px;position:relative}
+.bhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--D);color:#fff;border-radius:12px;padding:5px 16px 5px 6px;font-weight:700;font-size:18px}
+.pill em{font-style:normal;background:#fff;color:var(--D);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px}
+.pill small{font-weight:400;font-size:15px;opacity:.9}
+.groups{display:grid;gap:12px}
+.group{background:rgba(255,255,255,.55);border:1px solid color-mix(in srgb,var(--S) 35%,#fff);border-radius:14px;padding:10px}
+.group.bare{background:none;border:none;padding:0}
+.gtitle{font-weight:700;color:var(--D);font-size:15.5px;margin:0 0 8px 2px}
+.chain{display:flex;align-items:stretch;gap:0}
+.chain.col{flex-direction:column}
+.arr{flex:none;display:grid;place-items:center;color:var(--S);width:30px}
+.chain.col .arr{width:auto;height:20px}
+.chain.row>.node{flex:1 1 0;min-width:0}
+.chain.row.loose{gap:10px}
+.chain.col.loose{gap:8px}
+.node{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:10px;align-items:center;position:relative;box-shadow:0 1px 0 rgba(20,40,75,.05)}
+a.node:hover{border-color:var(--S);box-shadow:0 0 0 2px color-mix(in srgb,var(--S) 25%,transparent)}
+.node svg.i{flex:none;width:34px;height:34px}
+.node .tx{min-width:0}
+.node b{display:block;font-size:14px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.node .sub{display:block;color:var(--ink2);font-size:11.8px;line-height:1.3;margin-top:1px}
+.node .note{display:block;margin-top:5px;background:var(--T);border-radius:6px;padding:3px 7px;font-size:11.5px;color:var(--D)}
+.node.tone-amber{background:#fff8e8;border-color:#f0c56e}
+.node.tone-red{background:#fff1f0;border-color:#f2a7a3}
+.node.tone-green{background:#effaf2;border-color:#9bd3ad}
+.node.team{border:1.5px dashed var(--purpleS);background:#faf9ff}
+.node.team .tag{position:absolute;top:-8px;right:8px;background:var(--purpleS);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px}
+.node.missing{border:1.5px dashed var(--redS);background:#fff5f5}
+.node.missing .tag{position:absolute;top:-8px;right:8px;background:var(--redS);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px}
+.node .upd{position:absolute;top:-8px;right:8px;background:var(--greenS);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px}
+.node .when{position:absolute;bottom:3px;right:8px;font-size:10px;color:#98a3b5}
+.cap{display:inline-block;margin-top:8px;background:var(--T);border-radius:8px;padding:3px 10px;font-size:12.5px;color:var(--D)}
+.link{display:flex;justify-content:center;align-items:center;gap:10px;height:46px;font-weight:700;color:var(--navy);font-size:15px}
+.link svg{width:22px;height:40px}
+.foot{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:12.5px}
+.box h3{margin:0 0 6px;font-size:13.5px;color:var(--navy)}
+.fchip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px;background:#fbfcfe}
+.fchip .new{background:var(--greenS);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;font-weight:700}
+.muted{color:var(--ink2)}
+.png .foot .hide-png{display:none}
+/* overview */
+.ov-phases{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:10px}
+.ph{display:flex;flex-direction:column;gap:10px}
+.ph h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);text-align:center}
+.tcard{border:1.5px solid var(--S);background:var(--T);border-radius:14px;padding:10px;display:block}
+.tcard:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--S) 30%,transparent)}
+.tcard .tn{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--D);font-size:15px}
+.tcard .tn i{font-style:normal;background:var(--D);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px}
+.tcard p{margin:6px 0;font-size:12px;color:var(--ink)}
+.tcard ol{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--D)}
+.tcard .meta{font-size:11px;color:var(--ink2);margin-top:6px}
+.matrix{border-collapse:collapse;font-size:12px;margin-top:6px}
+.matrix td,.matrix th{border:1px solid var(--line);width:44px;height:28px;text-align:center}
+.matrix th{background:#f2f5fa;font-weight:600}
+.matrix th.r{width:auto;text-align:left;padding:0 8px;white-space:nowrap}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<div id="view"></div>
+<script>
+const D=/*DATA*/null;
+const HUES=['blue','green','purple','amber','coral','teal','pink','red'];
+const teamHue={'01':'blue','02':'blue','03':'purple','04':'purple','05':'teal','06':'teal','07':'green','08':'green','09':'amber','10':'coral','12':'pink','11':'pink'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PNG=location.search.includes('png'); if(PNG)document.body.classList.add('png');
+
+/* Flat, colourful icons (24×24) */
+const IC={
+user:'<circle cx="12" cy="7.5" r="4.2" fill="#1f2d4d"/><path d="M3.5 21c0-5 3.8-8 8.5-8s8.5 3 8.5 8z" fill="#2f7be6"/><rect x="13" y="14.5" width="8" height="5" rx="1" fill="#41506b"/>',
+terminal:'<rect x="2" y="4" width="20" height="16" rx="3" fill="#1f2d4d"/><path d="M6 9l3.5 3L6 15" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15.5h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+doc:'<path d="M5 2h9l5 5v15H5z" fill="#2f7be6"/><path d="M14 2v5h5" fill="#9cc3fb"/><path d="M8 11h8M8 14h8M8 17h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+python:'<path d="M11.8 2C7 2 7.3 4.1 7.3 4.1v2.2h4.6V7H5.4S2 6.6 2 11.9s3 5.1 3 5.1h1.8v-2.5s-.1-3 3-3h4.6s2.9 0 2.9-2.8V4.9S17.7 2 11.8 2zm-2.6 1.5a.85.85 0 110 1.7.85.85 0 010-1.7z" fill="#3a74b3"/><path d="M12.2 22c4.8 0 4.5-2.1 4.5-2.1v-2.2h-4.6V17h6.5s3.4.4 3.4-4.9-3-5.1-3-5.1h-1.8v2.5s.1 3-3 3H9.6s-2.9 0-2.9 2.8v3.8S6.3 22 12.2 22zm2.6-1.5a.85.85 0 110-1.7.85.85 0 010 1.7z" fill="#f7c935"/>',
+server:'<rect x="3" y="2.5" width="18" height="5.6" rx="1.4" fill="#26344f"/><rect x="3" y="9.2" width="18" height="5.6" rx="1.4" fill="#26344f"/><rect x="3" y="15.9" width="18" height="5.6" rx="1.4" fill="#26344f"/><g fill="#45b0ff"><rect x="5.5" y="4.6" width="6" height="1.4" rx=".7"/><rect x="5.5" y="11.3" width="6" height="1.4" rx=".7"/><rect x="5.5" y="18" width="6" height="1.4" rx=".7"/></g><g fill="#7be08f"><circle cx="18" cy="5.3" r="1"/><circle cx="18" cy="12" r="1"/><circle cx="18" cy="18.7" r="1"/></g>',
+db:'<ellipse cx="12" cy="5" rx="8" ry="3" fill="#7fb6f5"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5c0 1.7-3.6 3-8 3S4 6.7 4 5z" fill="#2f7be6"/><path d="M4 10c0 1.7 3.6 3 8 3s8-1.3 8-3M4 15c0 1.7 3.6 3 8 3s8-1.3 8-3" stroke="#bcd9fb" stroke-width="1.1" fill="none"/>',
+gpu:'<rect x="1.5" y="6" width="21" height="12" rx="2" fill="#2e8b3e"/><rect x="3" y="18" width="12" height="2.5" fill="#c9a227"/><circle cx="15.5" cy="12" r="4.2" fill="#1d3b24"/><circle cx="15.5" cy="12" r="1.3" fill="#8fe39b"/><rect x="4" y="8.5" width="5" height="7" rx="1" fill="#1d3b24"/>',
+nvme:'<rect x="2" y="7" width="20" height="10" rx="1.5" fill="#3a4660"/><rect x="5" y="9" width="7" height="6" rx="1" fill="#9aa6bb"/><rect x="14" y="9.5" width="5" height="5" fill="#c9a227"/>',
+bell:'<path d="M12 3a6 6 0 00-6 6v4.5L4 17h16l-2-3.5V9a6 6 0 00-6-6z" fill="#e2463f"/><circle cx="12" cy="19.5" r="2.2" fill="#b72f29"/>',
+chart:'<rect x="3" y="13" width="4" height="8" rx="1" fill="#7fb6f5"/><rect x="10" y="8" width="4" height="13" rx="1" fill="#2f7be6"/><rect x="17" y="3" width="4" height="18" rx="1" fill="#1d55b0"/>',
+people:'<circle cx="8" cy="8" r="3.4" fill="#2f7be6"/><circle cx="16.5" cy="8.5" r="3" fill="#5b9bf0"/><path d="M1.5 20c0-4 2.9-6.5 6.5-6.5s6.5 2.5 6.5 6.5z" fill="#2f7be6"/><path d="M12.5 20c.3-3.6 1.9-5.8 4-5.8 2.9 0 5 2.3 5 5.8z" fill="#5b9bf0"/>',
+folder:'<path d="M2 6a2 2 0 012-2h5l2 2.5h9a2 2 0 012 2V18a2 2 0 01-2 2H4a2 2 0 01-2-2z" fill="#f1b63c"/><path d="M2 9h20v9a2 2 0 01-2 2H4a2 2 0 01-2-2z" fill="#f7cb63"/>',
+gear:'<path d="M12 2l1.8 2.6 3.1-.7.6 3.1 2.8 1.5-1.4 2.8 1.4 2.8-2.8 1.5-.6 3.1-3.1-.7L12 22l-1.8-2.6-3.1.7-.6-3.1L3.7 15.5l1.4-2.8-1.4-2.8 2.8-1.5.6-3.1 3.1.7z" fill="#64748f"/><circle cx="12" cy="12" r="3.6" fill="#fff"/>',
+shield:'<path d="M12 2l8 3v6c0 5.2-3.4 9.3-8 11-4.6-1.7-8-5.8-8-11V5z" fill="#2f9a5a"/><path d="M8 12l2.8 2.8L16.5 9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+globe:'<circle cx="12" cy="12" r="9.5" fill="#1b9c8f"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19" stroke="#c9f1eb" stroke-width="1.3" fill="none"/>',
+package:'<path d="M12 2l9 4.5v11L12 22l-9-4.5v-11z" fill="#c98a3d"/><path d="M12 11.5L3 6.5M12 11.5l9-5M12 11.5V22" stroke="#8a5a1f" stroke-width="1.2"/><path d="M7.5 4.2l9 4.8" stroke="#f2d3a6" stroke-width="1.6"/>',
+check:'<circle cx="12" cy="12" r="10" fill="#2f9a5a"/><path d="M7 12.3l3.2 3.2L17.2 8.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+filter:'<path d="M3 4h18l-7 8.5V20l-4-2v-5.5z" fill="#7a5fd6"/><path d="M3 4h18l-1.6 2H4.6z" fill="#a895ee"/>',
+cut:'<circle cx="6" cy="17.5" r="3.3" fill="none" stroke="#d0443f" stroke-width="2"/><circle cx="18" cy="17.5" r="3.3" fill="none" stroke="#d0443f" stroke-width="2"/><path d="M8.3 15L18 3M15.7 15L6 3" stroke="#56627a" stroke-width="2" stroke-linecap="round"/>',
+layers:'<path d="M12 3l10 5-10 5L2 8z" fill="#6b5fd3"/><path d="M2 12l10 5 10-5" stroke="#9a8ff0" stroke-width="2" fill="none"/><path d="M2 16l10 5 10-5" stroke="#c4bdf7" stroke-width="2" fill="none"/>',
+chat:'<path d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-1-2z" fill="#1b9c8f"/><path d="M7 8h10M7 12h7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+flask:'<path d="M9 2h6M10 2v6L4 19a2 2 0 001.8 3h12.4A2 2 0 0020 19L14 8V2" fill="#e6eefc" stroke="#2f7be6" stroke-width="1.5"/><path d="M6.3 16h11.4l1.6 3.3a1 1 0 01-.9 1.4H5.6a1 1 0 01-.9-1.4z" fill="#2f7be6"/>',
+gauge:'<path d="M2.5 17a9.5 9.5 0 0119 0z" fill="#fde3b8"/><path d="M2.5 17a9.5 9.5 0 0119 0" stroke="#e3901a" stroke-width="2.2" fill="none"/><path d="M12 17l5-6" stroke="#1f2d4d" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.8" fill="#1f2d4d"/>',
+brain:'<circle cx="5" cy="6" r="2.4" fill="#d04f8b"/><circle cx="5" cy="18" r="2.4" fill="#d04f8b"/><circle cx="12" cy="12" r="2.8" fill="#8a3ad1"/><circle cx="19" cy="6" r="2.4" fill="#2f7be6"/><circle cx="19" cy="18" r="2.4" fill="#2f7be6"/><path d="M7 7.3l3 3M7 16.7l3-3M14 10.3l3-3M14 13.7l3 3M5 8.4v7.2M19 8.4v7.2" stroke="#7d88a0" stroke-width="1.2"/>',
+cloud:'<path d="M7 19a5 5 0 01-.6-10A6.5 6.5 0 0119 9.5 4.8 4.8 0 0118 19z" fill="#5b9bf0"/><path d="M12 17v-6M9.5 13.3L12 10.8l2.5 2.5" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+book:'<path d="M2 4.5c3.5-1.3 7-1 10 1v15c-3-2-6.5-2.3-10-1z" fill="#2f7be6"/><path d="M22 4.5c-3.5-1.3-7-1-10 1v15c3-2 6.5-2.3 10-1z" fill="#7fb6f5"/>',
+key:'<circle cx="7.5" cy="12" r="5" fill="#e3a21a"/><circle cx="7.5" cy="12" r="1.8" fill="#fff"/><path d="M12 11h10v3h-2v2.5h-2.5V14H12z" fill="#e3a21a"/>',
+laptop:'<rect x="4" y="4" width="16" height="11" rx="1.5" fill="#26344f"/><rect x="5.5" y="5.5" width="13" height="8" fill="#45b0ff"/><path d="M1.5 17h21l-1.5 3h-18z" fill="#7d88a0"/>',
+table:'<rect x="2.5" y="3.5" width="19" height="17" rx="2" fill="#fff" stroke="#2f7be6" stroke-width="1.6"/><rect x="2.5" y="3.5" width="19" height="4.5" rx="2" fill="#2f7be6"/><path d="M2.5 12.5h19M2.5 16.5h19M9 8v12.5M15 8v12.5" stroke="#9cc3fb" stroke-width="1.2"/>',
+split:'<path d="M3 12h7l5-6h5M10 12l5 6h5" stroke="#6b5fd3" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 3.5l2.5 2.5-2.5 2.5M18 15.5l2.5 2.5-2.5 2.5" stroke="#6b5fd3" stroke-width="2" fill="none" stroke-linecap="round"/>'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC.doc}</svg>`;
+const ARR_R='<svg width="26" height="14" viewBox="0 0 26 14"><path d="M1 7h20M16 2l6 5-6 5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ARR_D='<svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 1v12M2 9l5 6 5-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BIG_D='<svg viewBox="0 0 22 40"><path d="M11 2v30" stroke="#2c6bc9" stroke-width="5" stroke-linecap="round"/><path d="M2 26l9 12 9-12z" fill="#2c6bc9"/></svg>';
+const ago=d=>{if(!d)return'';const n=Math.round((Date.now()-new Date(d))/864e5);return n<=0?'today':n===1?'1 day ago':n+' days ago'};
+const tname=t=>`T${t} ${D.names[t]}`;
+
+function node(n){
+  const g=n.git, tone=n.tone?` tone-${n.tone}`:'';
+  const body=`${icon(n.icon)}<span class="tx"><b>${esc(n.label)}</b>${n.sub?`<span class="sub${/[._\/]/.test(n.sub)&&!/\s/.test(n.sub)?' mono':''}">${esc(n.sub)}</span>`:''}${n.note?`<span class="note">${esc(n.note)}</span>`:''}</span>`;
+  if(n.team&&!n.path) return `<a class="node team${tone}" href="#T${n.team}" title="Open ${esc(tname(n.team))}'s diagram"><span class="tag">T${n.team} →</span>${body}</a>`;
+  if(n.path&&g&&!g.ok) return `<div class="node missing" title="${esc(n.path)} is not on main any more: update team_flows.yaml"><span class="tag">not on main</span>${body}</div>`;
+  if(n.path){
+    const tip=`${n.path}\nlast change ${g.date} ${g.sha}: ${g.subject}\n${g.n14} commits in 14 days`+(g.files&&g.files.length?`\n\n${g.nfiles} files, e.g.\n`+g.files.join('\n'):'');
+    return `<a class="node${tone}" href="${g.url}" target="_blank" title="${esc(tip)}">${g.new?'<span class="upd">updated</span>':''}${body}<span class="when">${esc(g.date)}</span></a>`}
+  return `<div class="node${tone}">${body}</div>`;
+}
+function group(g){
+  const dir=g.dir==='col'?'col':'row', arr=g.chain?`<span class="arr">${dir==='row'?ARR_R:ARR_D}</span>`:'';
+  return `<div class="group${g.title?'':' bare'}">${g.title?`<div class="gtitle">${esc(g.title)}</div>`:''}
+  <div class="chain ${dir}${g.chain?'':' loose'}">${g.nodes.map(node).join(arr)}</div>${g.caption?`<div style="text-align:center"><span class="cap">${esc(g.caption)}</span></div>`:''}</div>`;
+}
+function hchips(list,key){return list.map(x=>`<a class="hchip" href="#T${x.team}"><b>T${x.team}</b>${esc(x[key]||D.names[x.team])}</a>`).join('')}
+function teamView(t){
+  const T=D.teams[t];
+  let h=`<h1>T${t} · ${esc(T.title)}</h1><div class="what">${esc(T.what)}</div>
+  <div class="handrow"><span><span class="lab">Gets from</span>${hchips(T.gets,'what')||'<span class="muted">—</span>'}</span>
+  <span><span class="lab">Gives to</span>${hchips(T.gives,'what')||'<span class="muted">—</span>'}</span></div>`;
+  T.sections.forEach((s,i)=>{
+    const hue=s.hue||HUES[i%HUES.length];
+    const cols=s.groups.map(g=>(g.w||1)+'fr').join(' ');
+    h+=`<section class="band" style="--T:var(--${hue});--S:var(--${hue}S);--D:var(--${hue}D)">
+      <div class="bhead"><span class="pill"><em>${i+1}</em>${esc(s.title)}${s.note?` <small>(${esc(s.note)})</small>`:''}</span></div>
+      <div class="groups" style="grid-template-columns:${cols}">${s.groups.map(group).join('')}</div></section>`;
+    if(i<T.sections.length-1)h+=`<div class="link">${BIG_D}<span>${esc(s.next||'')}</span></div>`;
+  });
+  const nd=T.not_drawn;
+  h+=`<div class="foot"><div class="box"><h3>In the team folder but not on this diagram (${nd.length})</h3>${nd.length?nd.map(f=>`<a class="fchip" href="${f.url}" target="_blank" title="last change ${f.date}, ${f.nfiles} files">${f.new?'<span class="new">new</span>':''}<span class="mono">${esc(f.name)}/</span></a>`).join(''):'<span class="muted">Everything is drawn.</span>'}</div>
+  <div class="box"><h3>Code links found in the repo</h3>
+  ${T.uses_code.length?`<div><span class="muted">Uses code from </span>${T.uses_code.map(u=>`<a class="hchip" href="#T${u.team}" title="${esc(u.files.join('\n'))}"><b>T${u.team}</b>${u.n} file${u.n>1?'s':''}</a>`).join('')}</div>`:''}
+  ${T.used_by.length?`<div><span class="muted">Used by </span>${T.used_by.map(u=>`<a class="hchip" href="#T${u.team}"><b>T${u.team}</b>${u.n} file${u.n>1?'s':''}</a>`).join('')}</div>`:''}
+  ${!T.uses_code.length&&!T.used_by.length?'<span class="muted">No code in another team names this folder.</span>':''}
+  <div class="muted" style="margin-top:6px">Folder <a class="mono" href="${T.url}" target="_blank">${esc(T.dir)}/</a> · last change ${esc(T.last.date)} · ${T.n14} commits in 14 days · main at ${esc(D.head.sha)}</div></div></div>`;
+  return h;
+}
+function overview(){
+  const phases=[...new Set(D.order.map(t=>D.teams[t].phase))];
+  let h=`<h1>How the ERA V5 model gets built, team by team</h1><div class="what">Left to right: data, tokens, model, training run, evaluation, post-training, ship. Click a team for its diagram.</div><div class="ov-phases">`;
+  phases.forEach(p=>{h+=`<div class="ph"><h2>${esc(p)}</h2>`+D.order.filter(t=>D.teams[t].phase===p).map(t=>{const T=D.teams[t],hue=teamHue[t];
+    return `<a class="tcard" href="#T${t}" style="--T:var(--${hue});--S:var(--${hue}S);--D:var(--${hue}D)"><div class="tn"><i>T${t}</i>${esc(T.name)}</div><p>${esc(T.what)}</p><ol>${T.sections.map(s=>`<li>${esc(s.title)}</li>`).join('')}</ol><div class="meta">${T.n14} commits in 14 days · ${T.not_drawn.filter(f=>f.new).length} new folders</div></a>`}).join('')+`</div>`});
+  h+=`</div><div class="foot"><div class="box"><h3>Who uses whose code (files in the row team that name the column team's folder)</h3><table class="matrix"><tr><th class="r"></th>${D.order.map(t=>`<th>T${t}</th>`).join('')}</tr>${D.order.map(s=>`<tr><th class="r"><a href="#T${s}">${esc(tname(s))}</a></th>${D.order.map(d=>{const u=D.teams[s].uses_code.find(x=>x.team===d);const n=u?u.n:0;return `<td style="background:${s===d?'#f2f5fa':n?`rgba(44,107,201,${Math.min(.85,.15+n/25)})`:'#fff'};color:${n>10?'#fff':'inherit'}" title="${n?esc(u.files.join('\n')):''}">${s===d?'':n||''}</td>`}).join('')}</tr>`).join('')}</table></div>
+  <div class="box"><h3>Handovers in the lab plan</h3>${D.order.map(t=>D.teams[t].gives.map(g=>`<div><a class="hchip" href="#T${t}"><b>T${t}</b>${esc(D.names[t])}</a> → <a class="hchip" href="#T${g.team}"><b>T${g.team}</b>${esc(D.names[g.team])}</a> <span class="muted">${esc(g.what)}</span></div>`).join('')).join('')}
+  ${D.problems.length?`<h3 style="margin-top:10px;color:var(--redS)">Needs an update in team_flows.yaml</h3>${D.problems.map(p=>`<div>${esc(p)}</div>`).join('')}`:''}</div></div>`;
+  return h;
+}
+function route(){
+  const id=(location.hash||'#overview').slice(1), t=id.replace(/^T/,'');
+  document.getElementById('nav').innerHTML=`<span class="brand">ERA V5 teams</span><a href="#overview" class="${id==='overview'?'on':''}">Overview</a>`+D.order.map(x=>`<a href="#T${x}" class="${'T'+x===id?'on':''}">${esc(tname(x))}</a>`).join('')+`<span class="sync">main ${esc(D.head.sha)} · ${esc(D.head.date)} · built ${esc(D.built)}</span>`;
+  document.getElementById('view').innerHTML=D.teams[t]&&id.startsWith('T')?teamView(t):overview();
+  document.title=D.teams[t]&&id.startsWith('T')?`T${t} ${D.names[t]} · ERA V5`:'ERA V5 · what each team does';
+  window.scrollTo(0,0);
+  document.body.setAttribute('data-height',Math.ceil(document.documentElement.scrollHeight));
+}
+window.addEventListener('hashchange',route); route();
+</script>
+</body>
+</html>

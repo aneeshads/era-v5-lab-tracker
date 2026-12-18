@@ -4,6 +4,14 @@ One HTML page that shows how every team in the ERA V5 lab is moving: a status fo
 activity, PRs with links, planned tasks, who depends on whom, a runbook for building a small model with
 agents, and short learning notes.
 
+Two more pages come from the same repo, for people who want the whole picture rather than the status:
+
+| Page | Script | What it shows |
+|---|---|---|
+| `out/index.html` | `build.py` | Status of every team: activity, PRs, tasks, dependencies, runbook |
+| `out/teams.html` | `team_diagrams.py` | **One diagram per team** (what it does, step by step, with links to the code), and an overview that joins all 12 |
+| `out/flow.html` | `flow_map.py` | The build from data to release as one map: every part of the code, and the handovers between teams with the PRs that carry them |
+
 The page is built on your own machine from three things: your clone of
 [theschoolofai/era-v5-lab](https://github.com/theschoolofai/era-v5-lab), the lab's PRs on GitHub, and two
 YAML files in this repo. Nothing is uploaded anywhere. The generated page holds GitHub logins, so it stays
@@ -95,6 +103,46 @@ The token is read from the environment only and never written to a file. Do not 
 
 The rules live in `build.py` (look for `signals per team`).
 
+## Team diagrams: what each team does, in one picture
+
+```bash
+python3 team_diagrams.py              # fetch main, write out/teams.html
+python3 team_diagrams.py --png        # also out/teams/T01.png ... T12.png and overview.png (needs Google Chrome)
+open out/teams.html
+```
+
+Each team gets a diagram in the style of Team 7's Slurm flow picture: three numbered phases, each step a box with
+an icon, arrows between steps, and dashed purple boxes for the parts that belong to another team (click one to open
+that team's diagram). The overview puts the 12 teams in build order and shows who uses whose code.
+
+**What is drawn by hand, and what comes from git.** Which step feeds which is a human decision, so it is written
+in `team_flows.yaml`. Everything else is read from the latest `main` on every run:
+
+| On the diagram | From |
+|---|---|
+| A box's link, last-change date, and the files in its folder (on hover) | `git log` / `git ls-tree` on the box's `path` |
+| Green **updated** badge | the path changed in the last 7 days |
+| Red dashed box, **not on main** | the path is gone: fix that line of `team_flows.yaml` (the run prints which) |
+| "In the team folder but not on this diagram" | topic folders no box covers, newest first: new work shows up by itself |
+| "Uses code from / used by" and the overview's matrix | code and config files (`.py`, `.sh`, `.yaml`, ...) that name another team's folder |
+| Gets from / gives to | the handovers listed in `team_diagrams.py` (the same as `plan.yaml`'s contracts) |
+
+No GitHub token is needed and no names are written into the page.
+
+**Change a diagram.** Edit your team's entry in `team_flows.yaml` (the format is at the top of the file), run the
+script, and look at your page. A team lead should check their team's flow: the first drafts were written from the
+READMEs and the folder layout.
+
+## Flow map: the whole build as one map
+
+```bash
+python3 flow_map.py                   # needs `gh` signed in; writes out/flow.html (about 50 seconds)
+```
+
+Seven phases from data to release, 61 parts of the code with their activity and open PRs, and the handovers
+between teams coloured by whether PRs carrying them merged in the last 14 days. It also lists handovers that PR
+titles show ("T01 for T07") but the plan does not. It holds PR titles, so it stays in `out/` like the main page.
+
 ## Contributing
 
 The page is only as good as `plan.yaml` and `learn.yaml`. Please send changes as PRs to this repo:
@@ -124,3 +172,9 @@ On macOS a launchd agent also works, and runs a missed job when the Mac wakes.
 | `template.html` | The page (plain HTML, CSS and JavaScript, no libraries); the data is embedded at build time |
 | `plan.yaml` | What the lab plans |
 | `learn.yaml` | Learning notes and the runbook |
+| `team_diagrams.py` | Writes `out/teams.html` (and `--png` images): one diagram per team, checked against `main` |
+| `team_flows.yaml` | The flow of each team's diagram (edit by hand) |
+| `team_template.html` | The team diagrams page (no libraries, icons drawn inline) |
+| `flow_map.py` | Writes `out/flow.html`: the whole build as one map, with handovers and PRs |
+| `flow_template.html` | The flow map page |
+

@@ -1,0 +1,488 @@
+# One diagram per team, in the style of Team 7's "Slurm control" picture.
+# Edit by hand: the flow (what feeds what) is a human decision. team_diagrams.py checks every `path` against the
+# latest main, marks what changed or vanished, and lists new topic folders that are not on a diagram yet.
+#
+# team:    title, what (one line), sections
+# section: title, note, hue (blue|green|purple|amber|coral|teal|pink|red), next (label of the arrow to the next section),
+#          groups (laid out side by side; `w` = relative width)
+# group:   title, dir (row|col), chain (true: arrows between nodes), caption, nodes
+# node:    label, icon, path (file or folder on main), sub (small text), note (bubble beside it),
+#          team (a link to another team's diagram), tone (amber|red|green: highlight)
+# icons:   user terminal doc python server db gpu nvme bell chart people folder gear shield globe package check
+#          filter cut layers chat flask gauge brain cloud book key laptop table split
+
+"01":
+  title: "Data A: raw packs in, clean token shards out"
+  what: "Rules decide what is clean; one runner cleans, dedups, decontaminates and shards every pack."
+  sections:
+    - title: "Rules"
+      note: "what counts as clean, proven on gold sets"
+      hue: blue
+      next: "compiled into the cleaner"
+      groups:
+        - {title: "From people to code", dir: row, chain: true, nodes: [
+            {label: "Annotators' sheets", icon: people, path: teams/01-data-a/spec_v1/sheets, sub: "medicine sheets"},
+            {label: "Harm test", icon: python, path: teams/01-data-a/harmtest, sub: "does a rule hurt good text?"},
+            {label: "Gold sets", icon: check, path: teams/01-data-a/gold, sub: "doc IDs only"},
+            {label: "build_clean.py", icon: python, path: teams/01-data-a/spec_v1/build, sub: "sheets → clean.py"},
+            {label: "clean.py v1.5", icon: python, path: teams/01-data-a/spec_v1_5/clean.py, sub: "the cleaner", tone: amber}]}
+    - title: "Pipeline"
+      note: "one command: run_pipeline.py --config; streamed on workers in production"
+      hue: green
+      next: "token shards + manifest"
+      groups:
+        - {title: "In", w: 0.55, dir: col, nodes: [
+            {label: "Raw Parquet packs", icon: db, sub: "TSAI jobs, 38 packs"},
+            {label: "Approved inputs", icon: doc, path: teams/01-data-a/jobs, sub: "job requests, manifests"}]}
+        - {title: "run_pipeline.py (per part)", w: 2.2, dir: row, chain: true, caption: "every document accounted for: kept, dropped with a reason, or sharded", nodes: [
+            {label: "Clean", icon: filter, path: teams/01-data-a/pipeline/clean_job.py, sub: "clean_job.py"},
+            {label: "Dedup", icon: cut, path: teams/01-data-a/pipeline/apply_dedup.py, sub: "apply_dedup.py"},
+            {label: "F2 decontam", icon: shield, path: teams/01-data-a/pipeline/f2_pool.py, sub: "T09 fingerprints", note: "drops benchmark text"},
+            {label: "Ledger", icon: table, path: teams/01-data-a/pipeline/ledger.py, sub: "one row per doc"},
+            {label: "Shard writer", icon: python, path: teams/01-data-a/shards/shard_writer.py, sub: "T03 tokenizer, shard-v1", tone: amber},
+            {label: "Reconcile + leak", icon: check, path: teams/01-data-a/shards/leak_check.py, sub: "nothing lost or leaked"}]}
+    - title: "Out and downstream"
+      note: "what other teams read"
+      hue: purple
+      groups:
+        - {title: "Committed outputs", dir: row, nodes: [
+            {label: "Token shards", icon: layers, path: teams/01-data-a/shards/shard_format_v1.md, sub: "shard_format_v1"},
+            {label: "pipeline_manifest.json", icon: doc, path: teams/01-data-a/pipeline, sub: "hashes, counts"},
+            {label: "Data mix", icon: gauge, path: teams/01-data-a/mix, sub: "weights per source"}]}
+        - {title: "Read by", dir: row, nodes: [
+            {label: "Training run", icon: gpu, team: "07", sub: "main run reads shards"},
+            {label: "Architecture", icon: brain, team: "05", sub: "trains the arms"},
+            {label: "Post-training", icon: chat, team: "10", sub: "shard-v1 fields"}]}
+
+"02":
+  title: "Data B: Indic and code sources, streamed into shards"
+  what: "Finds and admits sources, streams every part through workers, and audits each Indic language."
+  sections:
+    - title: "Supply"
+      note: "which sources, how much, under which licence"
+      hue: blue
+      next: "admitted packs, staged"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Source list", icon: book, path: teams/02-data-b/supply/source_list_v1.py, sub: "per language"},
+            {label: "Supply caps", icon: gauge, path: teams/02-data-b/supply/supply_v1.py, sub: "tokens per source"},
+            {label: "Registry", icon: table, path: teams/02-data-b/registry/build_registry.py, sub: "admission, limits"},
+            {label: "Pack stages", icon: python, path: teams/02-data-b/pipeline/make_pack_stages.py, sub: "stages_top1m_v14.json", tone: amber}]}
+    - title: "Stream workers"
+      note: "start_workers.sh → stream_v1.py, one part at a time, resumable"
+      hue: green
+      next: "done parts, checked"
+      groups:
+        - {title: "Per part", w: 2.4, dir: row, chain: true, caption: "claim → state → done marker: these files are the run's events", nodes: [
+            {label: "start_workers.sh", icon: terminal, path: teams/02-data-b/pipeline/start_workers.sh, sub: "node supervisor"},
+            {label: "stream_v1.py", icon: python, path: teams/02-data-b/pipeline/stream_v1.py, sub: "claim a part"},
+            {label: "Hub / text → part", icon: python, path: teams/02-data-b/pipeline/hub_to_part_v1.py, sub: "download, read"},
+            {label: "Indic rules", icon: filter, path: teams/02-data-b/indic_rules, sub: "script, language id"},
+            {label: "check_shard_v1.py", icon: check, path: teams/02-data-b/pipeline/check_shard_v1.py, sub: "shard-v1 contract"},
+            {label: "Upload", icon: cloud, path: teams/02-data-b/pipeline/upload, sub: "store (S3)"}]}
+        - {title: "Watched by", w: 0.6, dir: col, nodes: [
+            {label: "Data-run dashboard", icon: chart, team: "08", sub: "parts done / failed"}]}
+    - title: "Quality and audit"
+      note: "is each language really what it says?"
+      hue: amber
+      groups:
+        - {dir: row, nodes: [
+            {label: "Indic audit", icon: python, path: teams/02-data-b/audit/indic_audit.py, sub: "per language"},
+            {label: "Language labels", icon: check, path: teams/02-data-b/audit/lang_label_check.py, sub: "lang_label_check"},
+            {label: "Harm tests", icon: shield, path: teams/02-data-b/filters/run_harm.py, sub: "per filter"},
+            {label: "Romanised", icon: book, path: teams/02-data-b/romanised, sub: "Latin-script Indic"},
+            {label: "Translation", icon: split, path: teams/02-data-b/translation, sub: "parallel text"},
+            {label: "Tokenizer counts", icon: key, team: "03", sub: "supply gap, p1536"}]}
+
+"03":
+  title: "Tokenizer: train, check against the pass bar, freeze"
+  what: "Builds the vocabulary the whole lab shares, proves it beats the baseline, and freezes it with hashes."
+  sections:
+    - title: "Train"
+      note: "BPE with fixed script slots"
+      hue: blue
+      next: "candidate tokenizers"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Clean sample", icon: db, team: "01", sub: "tokenizer sample v0"},
+            {label: "fetch_corpus.py", icon: python, path: teams/03-tokenizer/train/fetch_corpus.py, sub: "corpus + held-out"},
+            {label: "mix_search.py", icon: python, path: teams/03-tokenizer/train/mix_search.py, sub: "text mix per script"},
+            {label: "prune_o200k.py", icon: python, path: teams/03-tokenizer/train/prune_o200k.py, sub: "free unused ids"},
+            {label: "train_bpe.py", icon: python, path: teams/03-tokenizer/train/train_bpe.py, sub: "merges per script", tone: amber}]}
+    - title: "Check"
+      note: "pass bar: better Indic fertility, at most 2% worse on English and code"
+      hue: green
+      next: "the winner, frozen"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "run_harness.py", icon: python, path: teams/03-tokenizer/harness/run_harness.py, sub: "FLORES, IN22, round-trip"},
+            {label: "COMPARE.md", icon: table, path: teams/03-tokenizer/COMPARE.md, sub: "vs BrahmicTokenizer-131K"},
+            {label: "Encoder checks", icon: check, path: teams/03-tokenizer/encoder_checks, sub: "indic3 dictionary"},
+            {label: "Special slots", icon: key, path: teams/03-tokenizer/v0, sub: "ids 130822+"}]}
+    - title: "Release"
+      note: "p1536 base, indic3 dictionary for the main run"
+      hue: purple
+      groups:
+        - {title: "Frozen files", w: 1.2, dir: row, nodes: [
+            {label: "tokenizer.json", icon: package, path: teams/03-tokenizer/release, sub: "p1536, sha e6b93a93…"},
+            {label: "SPECIAL_TOKENS.md", icon: doc, path: teams/03-tokenizer/release/SPECIAL_TOKENS.md, sub: "356 specials"},
+            {label: "verify_release.py", icon: check, path: teams/03-tokenizer/release/verify_release.py, sub: "SHA256SUMS"}]}
+        - {title: "Used by", w: 1.2, dir: row, nodes: [
+            {label: "KE2", icon: layers, team: "04", sub: "byte tables"},
+            {label: "Shard writer", icon: db, team: "01", sub: "token ids"},
+            {label: "Chat format", icon: chat, team: "10", sub: "special tokens"},
+            {label: "GGUF", icon: package, team: "12", sub: "round-trip"}]}
+
+"04":
+  title: "KE2: Kronecker embedding, from token ids to vectors and back"
+  what: "Builds byte tables from the tokenizer, proves every id encodes and decodes exactly, and hands a foldable embedding on."
+  sections:
+    - title: "Tables"
+      note: "from the frozen tokenizer"
+      hue: blue
+      next: "codes for every token id"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "p1536 tokenizer", icon: key, team: "03", sub: "frozen"},
+            {label: "ke2 package", icon: python, path: teams/04-ke2/src/ke2, sub: "config, hashing, tables"},
+            {label: "build_tables.py", icon: python, path: teams/04-ke2/src/build_tables.py, sub: "decode + raw byte tables"},
+            {label: "Dictionary table", icon: table, path: teams/04-ke2/dictionary_table, sub: "units"},
+            {label: "bf16 codes", icon: python, path: teams/04-ke2/src/build_bf16_codes.py, sub: "frozen, hashed", tone: amber}]}
+    - title: "Proofs"
+      note: "every id, every precision, every device"
+      hue: green
+      next: "safe to train"
+      groups:
+        - {dir: row, nodes: [
+            {label: "codec.py", icon: python, path: teams/04-ke2/src/ke2/codec.py, sub: "encode"},
+            {label: "decode_ref.py", icon: python, path: teams/04-ke2/src/decode_ref.py, sub: "vector → id + margin"},
+            {label: "Proof", icon: book, path: teams/04-ke2/proof.md, sub: "lemmas, theorem"},
+            {label: "Collisions", icon: shield, path: teams/04-ke2/src/check_bf16_collisions.py, sub: "bf16 checks"},
+            {label: "Determinism", icon: gpu, path: teams/04-ke2/determinism_gpu.md, sub: "CPU = GPU"},
+            {label: "Every id", icon: check, path: teams/04-ke2/src/run_every_id.py, sub: "task 3"}]}
+    - title: "Handoff"
+      note: "what other teams load"
+      hue: purple
+      groups:
+        - {title: "Packages", dir: row, nodes: [
+            {label: "KAS v2 fold", icon: package, path: teams/04-ke2/handoff/kas_v2_fold/kas_fold.py, sub: "kas_fold.py"},
+            {label: "Fold check", icon: check, path: teams/04-ke2/src/export/fold_check.py, sub: "V × d table"},
+            {label: "Trainer adapter", icon: doc, path: teams/04-ke2/trainer_adapter.md, sub: "how to call it"}]}
+        - {title: "Into", dir: row, nodes: [
+            {label: "Model code", icon: brain, team: "06", sub: "models/ke2.py"},
+            {label: "Architecture", icon: brain, team: "05", sub: "KAS V2 lookup"},
+            {label: "Export", icon: package, team: "12", sub: "folded table"}]}
+
+"05":
+  title: "Architecture: try the arms, pick the shape, write config v1"
+  what: "Runs small experiments (arms), scores them on held-out text, and fixes the model's shape for the main run."
+  sections:
+    - title: "Explore"
+      note: "one YAML per arm"
+      hue: blue
+      next: "scores per arm"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Design search", icon: python, path: teams/05-architecture/scripts/model_design_search.py, sub: "sizes, experts"},
+            {label: "Arms", icon: gear, path: teams/05-architecture/configs/arms, sub: "attention, optimizer, MoE"},
+            {label: "Harness", icon: python, path: teams/05-architecture/harness, sub: "check_config, growth"},
+            {label: "Jobs", icon: gpu, path: teams/05-architecture/jobs, sub: "TSAI GPU runs"}]}
+    - title: "Decide"
+      note: "held-out text picks the arm"
+      hue: green
+      next: "config v1"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Held-out v1", icon: python, path: teams/05-architecture/heldout_v1/build_heldout.py, sub: "build_heldout.py"},
+            {label: "Eval scores", icon: chart, team: "09", sub: "val bpb"},
+            {label: "decisions.md", icon: book, path: teams/05-architecture/decisions.md, sub: "why each choice"},
+            {label: "config_v1.yaml", icon: gear, path: teams/05-architecture/configs/config_v1.yaml, sub: "the model's shape", tone: amber},
+            {label: "runtime.yaml", icon: gear, path: teams/05-architecture/configs/runtime.yaml, sub: "run settings"}]}
+    - title: "Production"
+      note: "the main run's model code and its readiness gates"
+      hue: purple
+      groups:
+        - {title: "Code", dir: row, nodes: [
+            {label: "router_mtp.py", icon: python, path: teams/05-architecture/production/router_mtp.py, sub: "router + MTP"},
+            {label: "R6 gates", icon: check, path: teams/05-architecture/production/R6.md, sub: "layer attention"},
+            {label: "Docs", icon: book, path: teams/05-architecture/docs, sub: "checkpoint cache, rollback"}]}
+        - {title: "Into", dir: row, nodes: [
+            {label: "Speed", icon: gauge, team: "06", sub: "shape to time"},
+            {label: "Parallel layout", icon: server, team: "07", sub: "fits on GPUs"},
+            {label: "Export", icon: package, team: "12", sub: "HF format"}]}
+
+"06":
+  title: "Performance: one training step, fast and provably correct"
+  what: "The lab model in code, a timer for every part of the step, and tests that prove fast code gives the same answer."
+  sections:
+    - title: "Model and data"
+      note: "everything driven by config: a new model is a new YAML"
+      hue: blue
+      next: "a training step"
+      groups:
+        - {title: "Config", w: 0.6, dir: col, nodes: [
+            {label: "base.yaml", icon: gear, path: teams/06-performance/configs/base.yaml, sub: "every setting"}]}
+        - {title: "models/", w: 2, dir: row, nodes: [
+            {label: "gpt.py", icon: python, path: teams/06-performance/models/gpt.py, sub: "the stack", tone: amber},
+            {label: "ke2.py", icon: python, path: teams/06-performance/models/ke2.py, sub: "embedding (T04)"},
+            {label: "moe.py", icon: python, path: teams/06-performance/models/moe.py, sub: "experts"},
+            {label: "optim.py", icon: python, path: teams/06-performance/models/optim.py, sub: "Muon + AdamW"}]}
+        - {title: "dataio/", w: 1.3, dir: row, nodes: [
+            {label: "tokenizer.py", icon: key, path: teams/06-performance/dataio/tokenizer.py, sub: "pinned"},
+            {label: "loader.py", icon: python, path: teams/06-performance/dataio/loader.py, sub: "windows"}]}
+    - title: "Measure"
+      note: "time every part, then make the slowest faster"
+      hue: green
+      next: "numbers others plan with"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "bench.py", icon: python, path: teams/06-performance/perfkit/bench.py, sub: "runs a config"},
+            {label: "regions.py", icon: gauge, path: teams/06-performance/perfkit/regions.py, sub: "timed parts"},
+            {label: "metrics.py", icon: chart, path: teams/06-performance/perfkit/metrics.py, sub: "MFU, tokens/s"},
+            {label: "report.py", icon: table, path: teams/06-performance/perfkit/report.py, sub: "result pages"},
+            {label: "Kernels", icon: gpu, path: teams/06-performance/kernels, sub: "Triton, fused CE"}]}
+        - {title: "Proof", w: 0.7, dir: col, nodes: [
+            {label: "Correctness", icon: check, path: teams/06-performance/correctness/framework.py, sub: "@pair: fast = reference"}]}
+    - title: "Hand off"
+      hue: purple
+      groups:
+        - {dir: row, nodes: [
+            {label: "Results", icon: table, path: teams/06-performance/results, sub: "GPU + commit per row"},
+            {label: "events.py", icon: doc, path: teams/06-performance/perfkit/events.py, sub: "step events"},
+            {label: "Memory, speed", icon: server, team: "07", sub: "parallel layout"},
+            {label: "Monitoring", icon: chart, team: "08", sub: "G8 handoff"},
+            {label: "Main run code", icon: brain, team: "05", sub: "same model"}]}
+
+"07":
+  title: "Infrastructure: Slurm control, GPU job execution, checkpointing and monitoring"
+  what: "Money already spent on training is never lost: save often and prove it, restart by itself, take bad GPUs out, tell people."
+  sections:
+    - title: "Control"
+      note: "one host on the shared node"
+      hue: blue
+      next: "starts jobs on"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "you", icon: user},
+            {label: "ssh", icon: terminal},
+            {label: "sbatch", icon: doc, path: teams/07-infrastructure/slurm/team_job.sbatch, sub: "team_job.sbatch"},
+            {label: "slurmctld", icon: server, path: teams/07-infrastructure/slurm/slurm.conf, sub: "scheduler", note: "who runs where: accounts, QOS, GPU shares, preemption"},
+            {label: "slurmdbd", icon: server, path: teams/07-infrastructure/slurm/setup_accounts.sh, sub: "accounts"},
+            {label: "MariaDB", icon: db, path: teams/07-infrastructure/slurm/backup_db.sh, sub: "limits, GPU-hours"}]}
+    - title: "GPU node(s)"
+      note: "the same flow on every node, one job per GPU"
+      hue: green
+      next: "background upload, checked"
+      groups:
+        - {title: "Node health checks", w: 1, dir: col, nodes: [
+            {label: "prolog.sh → health_check.py --mode prolog", icon: python, path: teams/07-infrastructure/slurm/prolog.sh, sub: "before every job: bad node? job goes back"},
+            {label: "healthcheck.sh → --mode periodic", icon: python, path: teams/07-infrastructure/health/health_check.py, sub: "every 30 s: bad GPU? save, drain, move"},
+            {label: "xid_scan, allreduce_test", icon: gpu, path: teams/07-infrastructure/health, sub: "4 collectives"}]}
+        - {title: "Job execution (per job)", w: 1.5, dir: col, chain: true, nodes: [
+            {label: "mainrun.sbatch", icon: doc, path: teams/07-infrastructure/slurm/mainrun.sbatch, sub: "job script"},
+            {label: "job_queue.py run", icon: python, path: teams/07-infrastructure/queue/job_queue.py, note: "exit 0 / 75 / 78, crash-loop cap, plain-words comment"},
+            {label: "trainer × 1 per GPU", icon: gpu, team: "05", sub: "main-run model"},
+            {label: "ckpt.checkpointer", icon: db, path: teams/07-infrastructure/ckpt/ckpt.py, sub: "save / commit / restore / prove", note: "local NVMe: the fast copy", tone: amber}]}
+        - {title: "Fits on the GPUs", w: 0.8, dir: col, nodes: [
+            {label: "parallel_layout_v1.py", icon: python, path: teams/07-infrastructure/layout/parallel_layout_v1.py, sub: "memory per GPU"},
+            {label: "launch.sh", icon: terminal, path: teams/07-infrastructure/launch/launch.sh, sub: "start everything, checked"}]}
+    - title: "Storage, events, monitoring, downstream teams"
+      hue: purple
+      groups:
+        - {title: "Events (JSON lines)", w: 0.9, dir: col, nodes: [
+            {label: "events.py", icon: doc, path: teams/07-infrastructure/common/events.py, sub: "job state, checkpoints, errors", tone: red},
+            {label: "reasons.py", icon: book, path: teams/07-infrastructure/common/reasons.py, sub: "code → plain words"}]}
+        - {title: "Checkpoint store", w: 1.1, dir: col, nodes: [
+            {label: "store.py", icon: db, path: teams/07-infrastructure/ckpt/store.py, sub: "shared FS or S3", note: "latest.json, commits.jsonl, step_N/ + MANIFEST.json"}]}
+        - {title: "Who reads it", w: 1.3, dir: col, nodes: [
+            {label: "metrics/watch.py", icon: chart, path: teams/07-infrastructure/metrics/watch.py, sub: "alerts, plain words"},
+            {label: "Team 08 pager / webhook", icon: bell, team: "08", tone: red},
+            {label: "Teams 09 / 10 / 12 read committed checkpoints", icon: people, team: "09", sub: "export to safetensors"}]}
+
+"08":
+  title: "Monitoring: every run's numbers, dashboards and alarms"
+  what: "Collects what every run writes, shows it to the team and the public, and pages a person only when a rule says so."
+  sections:
+    - title: "Collect"
+      note: "what runs write"
+      hue: blue
+      next: "rows in ClickHouse"
+      groups:
+        - {title: "Sources", w: 1, dir: col, nodes: [
+            {label: "Run events", icon: doc, team: "07", sub: "events.jsonl"},
+            {label: "In-run eval rows", icon: chart, team: "09", sub: "metrics.jsonl"},
+            {label: "Data-run parts", icon: db, team: "02", sub: "claims, done markers"}]}
+        - {title: "Loaders", w: 2, dir: row, chain: true, nodes: [
+            {label: "metrics_writer.py", icon: python, path: teams/08-monitoring/metrics_logger/metrics_writer.py, sub: "loss, tokens/s, GPU"},
+            {label: "load_run_events.py", icon: python, path: teams/08-monitoring/clickhouse/load_run_events.py, sub: "events → rows"},
+            {label: "load_data_run.py", icon: python, path: teams/08-monitoring/data_run, sub: "stream parts"},
+            {label: "schema_v1.sql", icon: db, path: teams/08-monitoring/clickhouse/schema_v1.sql, sub: "ClickHouse", tone: amber}]}
+    - title: "Show"
+      note: "private dashboards for the lab, one public page"
+      hue: green
+      next: "rules watch the same rows"
+      groups:
+        - {dir: row, nodes: [
+            {label: "Grafana", icon: chart, path: teams/08-monitoring/grafana, sub: "run + data-run boards"},
+            {label: "Public page", icon: globe, path: teams/08-monitoring/public-page/exporter.py, sub: "training-loss chart"},
+            {label: "Cost panel", icon: gauge, path: teams/08-monitoring/cost/cost_panel.py, sub: "GPU-hours"},
+            {label: "Diagnosis viewer", icon: table, path: teams/08-monitoring/diagnosis-viewer, sub: "week-1 data"}]}
+    - title: "Alert"
+      note: "a person is paged only when the system stopped on purpose"
+      hue: red
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "alarms.py", icon: python, path: teams/08-monitoring/alarms/alarms.py, sub: "rules engine"},
+            {label: "r1_rules.py", icon: gear, path: teams/08-monitoring/alarms/r1_rules.py, sub: "NaN, stall, val regression"},
+            {label: "eval_lag.py", icon: gauge, path: teams/08-monitoring/alarms/eval_lag.py, sub: "eval falling behind"},
+            {label: "notify.py", icon: bell, path: teams/08-monitoring/alarms/notify.py, sub: "pager / webhook", tone: red},
+            {label: "On call", icon: user, sub: "what to do, in plain words"}]}
+
+"09":
+  title: "Evaluation: keep test data out, score every checkpoint"
+  what: "Fingerprints the benchmarks so no team trains on them, scores checkpoints during the run, and builds the benchmark tables."
+  sections:
+    - title: "Protect the test sets"
+      note: "decontamination and the firewall"
+      hue: red
+      next: "clean test sets, frozen fingerprints"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Benchmarks v1", icon: book, path: teams/09-evaluation/benchmarks_v1.md, sub: "the list"},
+            {label: "build_fingerprints.py", icon: python, path: teams/09-evaluation/decontam/build_fingerprints.py, sub: "n-gram sets"},
+            {label: "Fingerprints v32", icon: shield, path: teams/09-evaluation/fingerprints/V32_FROZEN.md, sub: "frozen", tone: amber},
+            {label: "Data A F2", icon: filter, team: "01", sub: "drops matches"},
+            {label: "Post-training", icon: chat, team: "10", sub: "SFT decontam"},
+            {label: "Firewall", icon: key, path: teams/09-evaluation/firewall/access_list.md, sub: "who sees test sets"}]}
+    - title: "Score during the run"
+      note: "every N steps, under 10 minutes, never stops the trainer"
+      hue: green
+      next: "scores to the teams that decide"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Committed checkpoint", icon: db, team: "07", sub: "step_N/"},
+            {label: "in_run_eval.py", icon: python, path: teams/09-evaluation/in_run_eval/in_run_eval.py, sub: "maybe_run(step)"},
+            {label: "val_bpb.py", icon: python, path: teams/09-evaluation/val_bpb/val_bpb.py, sub: "bits per byte, per lane"},
+            {label: "metrics.jsonl", icon: doc, sub: "validation_bpb row"},
+            {label: "val_regression alarm", icon: bell, team: "08", tone: red}]}
+    - title: "Benchmarks"
+      hue: purple
+      groups:
+        - {title: "Harness", dir: row, nodes: [
+            {label: "run_eval_mini.py", icon: python, path: teams/09-evaluation/harness/run_eval_mini.py, sub: "eval_mini profile"},
+            {label: "build_results.py", icon: table, path: teams/09-evaluation/harness/build_results.py, sub: "tables"},
+            {label: "Code + Indic", icon: python, path: teams/09-evaluation/harness_code_indic, sub: "extra suites"}]}
+        - {title: "Used by", dir: row, nodes: [
+            {label: "Pick the arm", icon: brain, team: "05", sub: "held-out scores"},
+            {label: "Each bit width", icon: package, team: "12", sub: "eval_mini"},
+            {label: "Model card", icon: book, team: "11", sub: "benchmark table"}]}
+
+"10":
+  title: "Post-training: from base model to chat and agent model"
+  what: "Admits only licensed, decontaminated data, renders it in the chat format, then runs SFT and group-relative RL."
+  sections:
+    - title: "Data"
+      note: "licence first, then format, then decontamination"
+      hue: blue
+      next: "admitted rows"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Licence table", icon: book, path: teams/10-post-training/licences/licence_table.md, sub: "may we train on it?"},
+            {label: "convert.py", icon: python, path: teams/10-post-training/sft/convert.py, sub: "set → chat rows"},
+            {label: "Chat format", icon: chat, path: teams/10-post-training/chat-format/render.py, sub: "render.py, template"},
+            {label: "decontam_run.py", icon: shield, path: teams/10-post-training/sft/decontam_run.py, sub: "T09 fingerprints"},
+            {label: "RL data", icon: python, path: teams/10-post-training/rl-data, sub: "pass-rate filter"}]}
+    - title: "Train"
+      note: "SFT, then RL with the MoE router frozen"
+      hue: green
+      next: "post-trained model"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Base checkpoint", icon: db, team: "07", sub: "committed"},
+            {label: "SFT", icon: brain, path: teams/10-post-training/sft, sub: "supervised tuning"},
+            {label: "Rewards", icon: check, path: teams/10-post-training/rl, sub: "verifiers, sandbox"},
+            {label: "grpo.py", icon: python, path: teams/10-post-training/rl-loop/grpo.py, sub: "group-relative RL", tone: amber},
+            {label: "SWE envs", icon: terminal, path: teams/10-post-training/swe-envs, sub: "real PR tasks"}]}
+    - title: "Check and hand off"
+      hue: purple
+      groups:
+        - {title: "Checks", dir: row, nodes: [
+            {label: "Effort eval", icon: chart, path: teams/10-post-training/eval, sub: "stage A, B"},
+            {label: "Results", icon: table, path: teams/10-post-training/results, sub: "what each shows"}]}
+        - {title: "Gives", dir: row, nodes: [
+            {label: "Special tokens", icon: key, team: "03", sub: "slots filled"},
+            {label: "Chat template", icon: chat, team: "12", sub: "jinja"},
+            {label: "Post-trained model", icon: package, team: "12", sub: "to quantize"}]}
+
+"11":
+  title: "Release: cards, report, checks and the public launch"
+  what: "Gathers every team's evidence into the model card, dataset card and report, checks hashes, and publishes."
+  sections:
+    - title: "Gather"
+      note: "every section comes from the team that measured it"
+      hue: blue
+      next: "drafts with evidence"
+      groups:
+        - {title: "From teams", w: 1, dir: col, nodes: [
+            {label: "Benchmark table", icon: table, team: "09"},
+            {label: "Quantized files, scores", icon: package, team: "12"},
+            {label: "Data sources", icon: db, team: "01"}]}
+        - {title: "Drafts", w: 2, dir: row, nodes: [
+            {label: "Model card", icon: book, path: teams/11-release/model_card/model_card_v0.md, sub: "v0", tone: amber},
+            {label: "Dataset card", icon: book, path: teams/11-release/release/dataset_card_v0.md, sub: "what it read"},
+            {label: "Report", icon: doc, path: teams/11-release/report, sub: "one file per section"},
+            {label: "Decision log", icon: table, path: teams/11-release/records/decision_log.md, sub: "hashes, approvals"}]}
+    - title: "Check"
+      note: "nothing goes public without its hash and TSAI's approval"
+      hue: green
+      next: "approved"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "check_evidence_hashes.py", icon: check, path: teams/11-release/checks/check_evidence_hashes.py, sub: "evidence matches"},
+            {label: "Release checklist", icon: check, path: teams/11-release/release/release_checklist.md, sub: "every item"},
+            {label: "Public scrub list", icon: shield, path: teams/11-release/records/public_repo_scrub_list.md, sub: "nothing private"},
+            {label: "TSAI approves", icon: user, sub: "per section"}]}
+    - title: "Publish"
+      hue: purple
+      groups:
+        - {dir: row, nodes: [
+            {label: "model_release.py", icon: python, path: teams/11-release/release/model_release/model_release.py, sub: "Hugging Face upload"},
+            {label: "public_repo.py", icon: python, path: teams/11-release/release/public_repo/public_repo.py, sub: "public code"},
+            {label: "Site", icon: globe, path: teams/11-release/release/publish_plan.md, sub: "publish plan"},
+            {label: "Launch post", icon: bell, path: teams/11-release/launch, sub: "announcement"},
+            {label: "Training dashboard", icon: chart, team: "08", sub: "public page"}]}
+
+"12":
+  title: "Quantization: checkpoint in, smaller files and scores out"
+  what: "One command exports a checkpoint, quantizes it to several bit widths, scores each, and packages what passes."
+  sections:
+    - title: "Export"
+      note: "the lab's model in a format llama.cpp understands"
+      hue: blue
+      next: "bf16 GGUF"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "Committed checkpoint", icon: db, team: "07", sub: "or post-trained (T10)"},
+            {label: "export_hf.py", icon: python, path: teams/12-quantization/scripts/export_hf.py, sub: "KE2 folded (T04)"},
+            {label: "GGUF round-trip", icon: key, path: teams/12-quantization/tokenizer, sub: "same token ids"},
+            {label: "llama.cpp patch", icon: terminal, path: teams/12-quantization/llama_cpp_patch, sub: "unsupported parts"}]}
+    - title: "Quantize and score"
+      note: "quantize_eval.py --formats bf16,Q8_0,Q4_K_M"
+      hue: green
+      next: "the formats that keep quality"
+      groups:
+        - {dir: row, chain: true, nodes: [
+            {label: "quantize_eval.py", icon: python, path: teams/12-quantization/scripts/quantize_eval.py, sub: "make GGUFs", tone: amber},
+            {label: "eval_mini", icon: chart, path: teams/12-quantization/eval_mini, sub: "T09 profile"},
+            {label: "Perplexity", icon: gauge, path: teams/12-quantization/perplexity, sub: "WikiText-2"},
+            {label: "Quality (KL)", icon: check, path: teams/12-quantization/quality, sub: "vs bf16"},
+            {label: "Bit-width table", icon: table, path: teams/12-quantization/bitwidth_table, sub: "size vs drop"},
+            {label: "chain.py", icon: python, path: teams/12-quantization/e2e/chain.py, sub: "all in one"}]}
+    - title: "Serve and ship"
+      hue: purple
+      groups:
+        - {dir: row, nodes: [
+            {label: "package_ollama.py", icon: package, path: teams/12-quantization/ollama/package_ollama.py, sub: "Ollama entry"},
+            {label: "serve_check.py", icon: server, path: teams/12-quantization/serving/serve_check.py, sub: "vLLM, KV cache"},
+            {label: "Laptop run", icon: laptop, path: teams/12-quantization/gpu_path, sub: "small GPU path"},
+            {label: "Release", icon: globe, team: "11", sub: "downloads page"}]}
