@@ -15,6 +15,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.
 header{padding:18px 28px 10px;display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
 h1{margin:0;font-size:24px;letter-spacing:-.01em}
 .subtitle{color:var(--ink2);margin-top:2px}
+.pages{margin-top:6px;font-size:12.5px;color:var(--ink2)}.pages a{color:var(--accent);font-weight:600}
 .stats{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-width:110px}
 .stat b{display:block;font-size:18px}.stat span{font-size:11.5px;color:var(--ink2)}
@@ -79,6 +80,7 @@ aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:colu
   <div>
     <h1>How the ERA V5 model gets built</h1>
     <div class="subtitle">Read top to bottom: each phase hands something to the next. Every box links to the code; dots and counts are live from git and open PRs.</div>
+    <div class="pages">Other pages: <a href="teams.html">Team diagrams</a> · <a href="index.html">Team status</a></div>
   </div>
   <div class="stats" id="stats"></div>
 </header>
@@ -125,6 +127,7 @@ function render(){
       const a=D.act[t]||[],mx=Math.max(1,...a);
       h+=`<div class="team${rel&&!rel.has(t)?' dim':''}"><div class="thead"><span class="tid">T${t}</span><span class="tname">${esc(D.teams[t])}</span>
       <span class="spark" title="commits per day, 14 days">${a.map(v=>`<i style="height:${2+Math.round(v/mx*16)}px"></i>`).join('')}</span>
+      <a class="prs" href="teams.html#T${t}" title="this team's diagram">diagram</a>
       <a class="prs" target="_blank" href="${D.repo}/tree/main/${D.teamdir[t]}" title="team folder">folder</a>
       <a class="prs" target="_blank" href="${D.repo}/pulls?q=is%3Aopen+is%3Apr+T${t}+in%3Atitle">${D.open_by_team[t]||0} open PRs</a></div>
       <div class="chips">${cs.map(c=>chip(c,'chip',ALL.findIndex(x=>x[1]===c))).join('')}</div></div>`});
@@ -147,6 +150,7 @@ function detail(){
   if(sel.type==='c'){const [b,c,t]=ALL[sel.i];
     el.innerHTML=`<h3>${tag(c)} ${esc(c.label)}</h3><div class="muted" style="font-size:12.5px">Phase ${b.n}, ${esc(b.title)}${t?` · T${t} ${esc(D.teams[t])}`:''} · ${esc(c.what)}</div>
     <a class="path mono" target="_blank" href="${c.url}">↗${esc(c.path)}</a>
+    ${t?`<div style="margin-top:6px"><a class="n" href="teams.html#T${t}">Open T${t}'s diagram →</a></div>`:''}
     <div class="k">Last change on main</div><div style="font-size:12.5px">${c.sha?`<a class="n mono" target="_blank" href="${D.repo}/commit/${c.sha}">${c.sha}</a> ${esc(c.last)} · ${esc(c.subject)}`:'—'}</div>
     <div class="k">Commits in 14 days</div><div>${c.n14}</div>
     <div class="k">Open PRs touching it (${c.prs.length})</div>${prList(c.prs.slice(0,8))}`}

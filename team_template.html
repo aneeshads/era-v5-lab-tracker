@@ -20,6 +20,7 @@ nav a{padding:4px 10px;border-radius:999px;font-size:12.5px;border:1px solid var
 nav a:hover{border-color:var(--blueS)}
 nav a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 nav .sync{margin-left:auto;font-size:11.5px;color:var(--ink2)}
+nav a.pg{border-color:var(--blueS);color:var(--blueS);font-weight:600}
 .png nav{display:none}
 #view{max-width:1600px;margin:0 auto;padding:18px 22px 30px}
 h1{margin:0;text-align:center;color:var(--navy);font-size:30px;letter-spacing:-.01em;font-weight:800}
@@ -187,7 +188,7 @@ function overview(){
 }
 function route(){
   const id=(location.hash||'#overview').slice(1), t=id.replace(/^T/,'');
-  document.getElementById('nav').innerHTML=`<span class="brand">ERA V5 teams</span><a href="#overview" class="${id==='overview'?'on':''}">Overview</a>`+D.order.map(x=>`<a href="#T${x}" class="${'T'+x===id?'on':''}">${esc(tname(x))}</a>`).join('')+`<span class="sync">main ${esc(D.head.sha)} · ${esc(D.head.date)} · built ${esc(D.built)}</span>`;
+  document.getElementById('nav').innerHTML=`<span class="brand">ERA V5 teams</span><a href="#overview" class="${id==='overview'?'on':''}">Overview</a>`+D.order.map(x=>`<a href="#T${x}" class="${'T'+x===id?'on':''}">${esc(tname(x))}</a>`).join('')+`<span class="sync"><a class="pg" href="flow.html">Flow map</a> <a class="pg" href="index.html">Team status</a> &nbsp;main ${esc(D.head.sha)} · ${esc(D.head.date)} · built ${esc(D.built)}</span>`;
   document.getElementById('view').innerHTML=D.teams[t]&&id.startsWith('T')?teamView(t):overview();
   document.title=D.teams[t]&&id.startsWith('T')?`T${t} ${D.names[t]} · ERA V5`:'ERA V5 · what each team does';
   window.scrollTo(0,0);

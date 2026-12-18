@@ -137,11 +137,34 @@ READMEs and the folder layout.
 
 ```bash
 python3 flow_map.py                   # needs `gh` signed in; writes out/flow.html (about 50 seconds)
+open out/flow.html
 ```
 
-Seven phases from data to release, 61 parts of the code with their activity and open PRs, and the handovers
-between teams coloured by whether PRs carrying them merged in the last 14 days. It also lists handovers that PR
-titles show ("T01 for T07") but the plan does not. It holds PR titles, so it stays in `out/` like the main page.
+Read it top to bottom: seven phases from data to release, each with the teams that work in it.
+
+| On the map | From |
+|---|---|
+| A box for each main part of the code (61 of them), linked to its file or folder on `main` | the list in `flow_map.py` |
+| Red / amber / grey dot on a box | commits to that path in the last 14 days (5 or more / some / none) |
+| "N open PRs" on a box | open PRs that change files under that path |
+| Pills between phases (T06 → T07 step memory and speed) | the handovers between teams; green if a PR carrying it merged in the last 14 days, amber if only open PRs carry it, grey if none was seen |
+| "Handovers found in PR titles but not in the plan" | PR titles of the form "T01 for T07" that name a pair the plan does not list |
+| Latest open PRs | the newest open PRs, with the teams whose folders they touch |
+
+Click a box for its last change and open PRs, or a pill for the PRs that carry that handover. **Focus on team**
+fades everything not connected to one team; the search box finds a file or part.
+
+It holds PR titles, so it stays in `out/` like the status page.
+
+## The three pages together
+
+Build all three and open any one; they link to each other (the flow map's team cards open that team's diagram,
+and the diagrams page links back to the flow map and the status page):
+
+```bash
+python3 build.py --my-team 07 && python3 team_diagrams.py --no-fetch && python3 flow_map.py --no-fetch
+open out/teams.html
+```
 
 ## Contributing
 
