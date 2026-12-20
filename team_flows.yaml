@@ -32,14 +32,15 @@
       next: "the verified store"
       groups:
         - {title: "In", w: 0.6, dir: col, nodes: [
-            {label: "Packs", icon: db, path: teams/01-data-a/shards/pack_table.json, sub: "89 packs, Parquet and text"},
-            {label: "Part converter", icon: package, team: "02", sub: "Data B's stream_v1.py"}]}
+            {label: "Packs", icon: db, path: teams/01-data-a/shards/pack_table.json, sub: "89 registered packs", note: "the run reads the admitted queue"},
+            {label: "Stream worker", icon: server, team: "02", sub: "stream_v1.py: claims a part, runs its stages"},
+            {label: "Part converter", icon: package, team: "02", sub: "the part stage: general, hub or txt to part"}]}
         - {title: "Stages of a part", w: 1.8, dir: row, chain: true, caption: "every document is kept, dropped with a reason, or left out with its row", nodes: [
             {label: "Clean", icon: filter, path: teams/01-data-a/pipeline/clean_job.py, sub: "clean_job.py, cleaner v1.5"},
             {label: "Shards", icon: python, path: teams/01-data-a/shards/run_shards.py, sub: "dictionary shards, shard-v1", tone: amber},
             {label: "Keep sample", icon: check, path: teams/01-data-a/pipeline/verify_sample.py, sub: "first part of each pack"}]}
         - {title: "Finish", w: 1.0, dir: col, nodes: [
-            {label: "finish_data_a.py", icon: shield, path: teams/01-data-a/pipeline/finish_data_a.py, sub: "store check, verify, S3 read-back"},
+            {label: "finish_data_a.py", icon: shield, path: teams/01-data-a/pipeline/finish_data_a.py, sub: "store check, verify, S3 read-back", note: "writes the finish receipt"},
             {label: "verify_shards.py", icon: check, path: teams/01-data-a/shards/verify_shards.py, sub: "--final on the sampled parts"}]}
     - title: "Out and downstream"
       note: "what other teams read"
@@ -47,7 +48,8 @@
       groups:
         - {title: "Committed outputs", dir: row, nodes: [
             {label: "Token shards", icon: layers, path: teams/01-data-a/shards/shard_format_v1.md, sub: "shard_format_v1"},
-            {label: "Run of record", icon: doc, path: teams/01-data-a/jobs/2026-12-07-corpus-v1-stream-v14/run_of_record, sub: "pins, hashes, counts"},
+            {label: "Store + finish receipt", icon: db, sub: "what ran: parts, documents, counts"},
+            {label: "Run of record", icon: doc, path: teams/01-data-a/jobs/2026-12-07-corpus-v1-stream-v14/run_of_record, sub: "config and provenance pins", note: "no counts"},
             {label: "Data mix", icon: gauge, path: teams/01-data-a/mix, sub: "weights per source"}]}
         - {title: "Read by", dir: row, nodes: [
             {label: "Loader", icon: layers, team: "06", sub: "reads the shards (frozen view, #1996)"},
@@ -56,6 +58,7 @@
             {label: "Post-training", icon: chat, team: "10", sub: "shard-v1 fields"}]}
     - title: "Local runner and audit"
       note: "run_pipeline.py --config, for trials; its dedup, F2 and leak steps are not in the production run"
+      separate: "a separate flow: not a stage of the production run"
       hue: amber
       groups:
         - {title: "run_pipeline.py (per part)", w: 2.2, dir: row, chain: true, nodes: [
